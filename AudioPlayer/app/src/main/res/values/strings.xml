@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Audio Player</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_playlist">Playlist</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Player -->
+    <string name="no_track_selected">No Track Selected</string>
+    <string name="unknown_artist">Unknown Artist</string>
+    <string name="play">Play</string>
+    <string name="pause">Pause</string>
+    <string name="stop">Stop</string>
+    <string name="next">Next</string>
+    <string name="previous">Previous</string>
+    <string name="seek_bar">Seek Bar</string>
+
+    <!-- Playlist -->
+    <string name="playlist_title">Playlist</string>
+    <string name="now_playing">En cours</string>
+    <string name="no_tracks_found">Aucune piste, vérifiez votre stockage</string>
+    <string name="empty_playlist">Playlist vide</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="dark_theme_auto">Thème sombre automatique</string>
+    <string name="dark_theme_manual">Thème sombre manuel</string>
+    <string name="notifications">Notifications</string>
+    <string name="reset_permissions">Réinitialiser permission</string>
+    <string name="permission_required">Permission requise</string>
+    <string name="permission_audio_rationale">L\'application a besoin d\'accéder à vos fichiers audio pour fonctionner.</string>
+    <string name="permission_denied">Permission refusée</string>
+    <string name="open_settings">Ouvrir les paramètres</string>
+    <string name="cancel">Annuler</string>
+    <string name="ok">OK</string>
+
+    <!-- Permissions -->
+    <string name="audio_permission_title">Permission audio</string>
+    <string name="audio_permission_message">Pour lire vos fichiers musicaux,Veuillez autoriser l\'accès aux fichiers audio.</string>
+    <string name="grant_permission">Accorder la permission</string>
+</resources>

@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name">My Application</string>
+    <string name="add_item">Ajouter un élément</string>
+    <string name="title">Titre</string>
+    <string name="description">Description</string>
+    <string name="add">Ajouter</string>
+    <string name="cancel">Annuler</string>
+    <string name="delete">Supprimer</string>
+    <string name="confirm_delete">Êtes-vous sûr de vouloir supprimer cet élément?</string>
+    <string name="no_items">Aucun élément</string>
+</resources>

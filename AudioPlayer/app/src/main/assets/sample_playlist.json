@@ -1,0 +1,30 @@
+[
+  {
+    "id": "1",
+    "title": "Blinding Lights",
+    "artist": "The Weeknd",
+    "duration": 200000,
+    "audioUrl": "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3"
+  },
+  {
+    "id": "2",
+    "title": "Levitating",
+    "artist": "Dua Lipa",
+    "duration": 203000,
+    "audioUrl": "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3"
+  },
+  {
+    "id": "3",
+    "title": "Save Your Tears",
+    "artist": "The Weeknd",
+    "duration": 215000,
+    "audioUrl": "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3"
+  },
+  {
+    "id": "4",
+    "title": "Stay",
+    "artist": "The Kid LAROI",
+    "duration": 141000,
+    "audioUrl": "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-4.mp3"
+  }
+]
