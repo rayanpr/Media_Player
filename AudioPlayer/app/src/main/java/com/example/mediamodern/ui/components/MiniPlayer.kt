@@ -1,11 +1,11 @@
 package com.example.mediamodern.ui.components
 
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -17,20 +17,28 @@ import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import com.example.mediamodern.data.model.PlayerState
 import com.example.mediamodern.ui.theme.*
 
@@ -40,9 +48,11 @@ fun MiniPlayer(
     onPlayPause: () -> Unit,
     onNext: () -> Unit,
     onClick: () -> Unit,
+    onDismiss: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val currentTrack = playerState.currentTrack ?: return
+    var offsetX by remember { mutableStateOf(0f) }
 
     val playPauseScale by animateFloatAsState(
         targetValue = if (playerState.isPlaying) 0.92f else 1f,
@@ -54,6 +64,26 @@ fun MiniPlayer(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 12.dp)
+            .offset { IntOffset(offsetX.roundToInt(), 0) }
+            .graphicsLayer {
+                alpha = (1f - abs(offsetX) / 600f).coerceIn(0f, 1f)
+                scaleX = (1f - abs(offsetX) / 1200f).coerceIn(0.7f, 1f)
+                scaleY = (1f - abs(offsetX) / 1200f).coerceIn(0.7f, 1f)
+            }
+            .pointerInput(Unit) {
+                detectHorizontalDragGestures(
+                    onDragEnd = {
+                        if (abs(offsetX) > 300f) {
+                            onDismiss()
+                        } else {
+                            offsetX = 0f
+                        }
+                    },
+                    onHorizontalDrag = { _, dragAmount ->
+                        offsetX = (offsetX + dragAmount).coerceIn(-600f, 600f)
+                    }
+                )
+            }
             .shadow(
                 elevation = 24.dp,
                 shape = RoundedCornerShape(28.dp),

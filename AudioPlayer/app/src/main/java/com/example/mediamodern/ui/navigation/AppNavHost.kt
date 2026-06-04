@@ -126,6 +126,12 @@ fun AppNavHost(
         showVideoPlayer = videoPlayerState.currentVideo != null
     }
 
+    var miniPlayerDismissed by remember { mutableStateOf(false) }
+
+    LaunchedEffect(playerState.currentTrack?.id) {
+        miniPlayerDismissed = false
+    }
+
     val showBottomBar = currentRoute in listOf(Screen.Home.route, Screen.Playlists.route, Screen.Video.route, Screen.Folders.route, Screen.Settings.route) && !showFullPlayer && !showVideoPlayer && !isInPipMode
 
     Box(modifier = modifier.fillMaxSize()) {
@@ -134,7 +140,7 @@ fun AppNavHost(
                 if (showBottomBar) {
                     Column {
                         AnimatedVisibility(
-                            visible = playerState.currentTrack != null,
+                            visible = playerState.currentTrack != null && !miniPlayerDismissed,
                             enter = slideInVertically { it } + fadeIn(),
                             exit = slideOutVertically { it } + fadeOut()
                         ) {
@@ -142,7 +148,8 @@ fun AppNavHost(
                                 playerState = playerState,
                                 onPlayPause = { viewModel.onPlayPause() },
                                 onNext = { viewModel.onNext() },
-                                onClick = { viewModel.openFullPlayer() }
+                                onClick = { viewModel.openFullPlayer() },
+                                onDismiss = { miniPlayerDismissed = true }
                             )
                         }
                         ModernNavigationBar(
