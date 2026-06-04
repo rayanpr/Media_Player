@@ -17,8 +17,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.PlaylistPlay
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.PlaylistPlay
+import com.example.mediamodern.ui.theme.GlassWhite
+import com.example.mediamodern.ui.theme.ShapeCardLarge
+import com.example.mediamodern.ui.theme.ShapeButton
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -80,11 +83,11 @@ fun AddToPlaylistDialog(
                     }
                     .shadow(
                         elevation = 2.dp,
-                        shape = RoundedCornerShape(16.dp),
-                        spotColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
+                        shape = ShapeCardLarge,
+                        spotColor = GlassWhite
                     ),
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                shape = ShapeCardLarge,
+                color = GlassWhite
             ) {
                 Row(
                     modifier = Modifier
@@ -112,7 +115,7 @@ fun AddToPlaylistDialog(
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.Add,
+                            imageVector = Icons.Rounded.Add,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onPrimary,
                             modifier = Modifier.size(24.dp)
@@ -139,10 +142,10 @@ fun AddToPlaylistDialog(
                         }
                         .shadow(
                             elevation = 2.dp,
-                            shape = RoundedCornerShape(16.dp),
-                            spotColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
+                            shape = ShapeCardLarge,
+                            spotColor = GlassWhite
                         ),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = ShapeCardLarge,
                     color = MaterialTheme.colorScheme.surface
                 ) {
                     Row(
@@ -166,7 +169,7 @@ fun AddToPlaylistDialog(
                             contentAlignment = Alignment.Center
                         ) {
                         Icon(
-                            imageVector = Icons.Filled.PlaylistPlay,
+                            imageVector = Icons.Rounded.PlaylistPlay,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(24.dp)
@@ -222,7 +225,7 @@ fun CreatePlaylistDialog(
                     label = { Text("Nom") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = ShapeButton
                 )
             }
         },
@@ -236,7 +239,7 @@ fun CreatePlaylistDialog(
                 },
                 enabled = playlistName.isNotBlank(),
                 modifier = Modifier
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(ShapeButton)
                     .then(
                         if (playlistName.isNotBlank())
                             Modifier.background(
@@ -258,14 +261,14 @@ fun CreatePlaylistDialog(
                     color = if (playlistName.isNotBlank())
                         MaterialTheme.colorScheme.onPrimary
                     else
-                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                        MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         },
         dismissButton = {
             TextButton(
                 onClick = onDismiss,
-                modifier = Modifier.clip(RoundedCornerShape(12.dp))
+                modifier = Modifier.clip(ShapeButton)
             ) {
                 Text("Annuler")
             }

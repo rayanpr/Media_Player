@@ -1,11 +1,58 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="purple_200">#FFBB86FC</color>
-    <color name="purple_500">#FF6200EE</color>
-    <color name="purple_700">#FF3700B3</color>
-    <color name="teal_200">#FF03DAC5</color>
-    <color name="teal_700">#FF018786</color>
-    <color name="black">#FF000000</color>
-    <color name="white">#FFFFFFFF</color>
-    <color name="splash_background">#FF6200EE</color>
+    <!-- Splash -->
+    <color name="splash_background">#FF6366F1</color>
+
+    <!-- Brand — Indigo / Violet -->
+    <color name="modern_primary">#FF6366F1</color>
+    <color name="modern_primary_dark">#FF4F46E5</color>
+    <color name="modern_secondary">#FF818CF8</color>
+    <color name="modern_accent">#FFC084FC</color>
+
+    <!-- Semantic surfaces (auto-resolve via values-night) -->
+    <color name="color_background">#FFF9FAFB</color>
+    <color name="color_surface">#FFFFFFFF</color>
+    <color name="color_surface_variant">#FFF3F4F6</color>
+    <color name="color_on_background">#FF111827</color>
+    <color name="color_on_surface">#FF111827</color>
+    <color name="color_on_surface_variant">#FF4B5563</color>
+
+    <!-- Dark theme (explicit for DeepDark scheme) -->
+    <color name="dark_background">#FF0A0A0A</color>
+    <color name="dark_surface">#FF121212</color>
+    <color name="dark_surface_variant">#FF1E1E1E</color>
+    <color name="dark_on_background">#FFF9FAFB</color>
+    <color name="dark_on_surface">#FFF9FAFB</color>
+    <color name="dark_on_surface_variant">#FF9CA3AF</color>
+
+    <!-- Deep dark OLED -->
+    <color name="deep_background">#FF000000</color>
+    <color name="deep_surface">#FF0A0A0A</color>
+    <color name="deep_card">#FF141414</color>
+    <color name="deep_surface_variant">#FF1C1C1E</color>
+
+    <!-- Gradients & Tints -->
+    <color name="gradient_start">#FF6366F1</color>
+    <color name="gradient_end">#FFA855F7</color>
+    <color name="surface_tint">#0D6366F1</color>
+    <color name="surface_tint_strong">#1A6366F1</color>
+    <color name="surface_elevated">#1A6366F1</color>
+
+    <!-- Glassmorphism -->
+    <color name="glass_white">#33FFFFFF</color>
+    <color name="glass_white_strong">#66FFFFFF</color>
+    <color name="glass_white_heavy">#99FFFFFF</color>
+    <color name="glass_black">#33000000</color>
+    <color name="glass_black_strong">#66000000</color>
+    <color name="glass_black_heavy">#99000000</color>
+
+    <!-- Elegant theme -->
+    <color name="elegant_background">#FFF8F7F4</color>
+    <color name="elegant_surface">#FFFFFCF9</color>
+    <color name="elegant_surface_variant">#FFF0EDE8</color>
+
+    <!-- Vibrant theme -->
+    <color name="vibrant_primary">#FF7C3AED</color>
+    <color name="vibrant_secondary">#FFA78BFA</color>
+    <color name="vibrant_tertiary">#FFF472B6</color>
 </resources>

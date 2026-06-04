@@ -12,7 +12,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.rounded.MusicNote
+import com.example.mediamodern.ui.theme.ShapeCardLarge
+import com.example.mediamodern.ui.theme.ShapeEmptyState
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -57,12 +59,12 @@ fun PermissionScreen(
             Box(
                 modifier = Modifier
                     .size(140.dp)
-                    .clip(RoundedCornerShape(70.dp))
+                    .clip(ShapeEmptyState)
                     .background(MaterialTheme.colorScheme.primaryContainer),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = Icons.Filled.MusicNote,
+                    imageVector = Icons.Rounded.MusicNote,
                     contentDescription = null,
                     modifier = Modifier.size(70.dp),
                     tint = MaterialTheme.colorScheme.primary
@@ -107,7 +109,7 @@ fun PermissionScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(56.dp),
-                shape = RoundedCornerShape(16.dp),
+                shape = ShapeCardLarge,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.primary
                 )

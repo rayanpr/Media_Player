@@ -2,12 +2,11 @@ package com.example.mediamodern.viewmodel
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.mediamodern.data.model.Video
 import com.example.mediamodern.data.model.VideoPlayerState
 import com.example.mediamodern.data.repository.VideoRepository
-import com.example.mediamodern.service.ExoVideoPlayer
+import com.example.mediamodern.service.VideoPlayer
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -15,10 +14,11 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-class VideoViewModel(application: Application) : AndroidViewModel(application) {
-
-    private val repository = VideoRepository(application)
-    private val videoPlayer = ExoVideoPlayer(application)
+class VideoViewModel(
+    application: Application,
+    private val repository: VideoRepository,
+    private val videoPlayer: VideoPlayer
+) : AndroidViewModel(application) {
 
     val videos: StateFlow<List<Video>> = repository.videos
         .stateIn(
@@ -35,10 +35,6 @@ class VideoViewModel(application: Application) : AndroidViewModel(application) {
     val playerState: StateFlow<VideoPlayerState> = videoPlayer.playerState
 
     var shouldPlay: Boolean = true
-
-    init {
-        // We will load videos when permission is granted
-    }
 
     fun setPermissionGranted(granted: Boolean) {
         if (granted) {
@@ -92,6 +88,18 @@ class VideoViewModel(application: Application) : AndroidViewModel(application) {
         videoPlayer.setVolume(volume)
     }
 
+    fun selectAudioTrack(trackId: String) {
+        videoPlayer.selectAudioTrack(trackId)
+    }
+
+    fun selectSubtitleTrack(trackId: String?) {
+        videoPlayer.selectSubtitleTrack(trackId)
+    }
+
+    fun addExternalSubtitle(uri: android.net.Uri, mimeType: String, language: String? = null, label: String? = null) {
+        videoPlayer.addExternalSubtitle(uri, mimeType, language, label)
+    }
+
     fun playPrevious() {
         val currentIndex = playerState.value.currentIndex
         if (currentIndex > 0) {
@@ -114,16 +122,5 @@ class VideoViewModel(application: Application) : AndroidViewModel(application) {
     override fun onCleared() {
         super.onCleared()
         videoPlayer.release()
-    }
-
-    companion object {
-        fun factory(application: Application): ViewModelProvider.Factory {
-            return object : ViewModelProvider.Factory {
-                @Suppress("UNCHECKED_CAST")
-                override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T {
-                    return VideoViewModel(application) as T
-                }
-            }
-        }
     }
 }

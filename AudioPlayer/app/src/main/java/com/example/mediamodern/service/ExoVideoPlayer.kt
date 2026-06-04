@@ -7,9 +7,13 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.TrackSelectionOverride
+import androidx.media3.common.TrackSelectionParameters
+import androidx.media3.common.Tracks
 import androidx.media3.exoplayer.ExoPlayer
 import com.example.mediamodern.data.model.Video
 import com.example.mediamodern.data.model.VideoPlayerState
+import com.example.mediamodern.data.model.VideoTrack
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -52,6 +56,9 @@ class ExoVideoPlayer(private val context: Context) : VideoPlayer, Player.Listene
                 addListener(this@ExoVideoPlayer)
                 playWhenReady = false
                 volume = 1.0f
+                
+                trackSelectionParameters = TrackSelectionParameters.Builder(context)
+                    .build()
             }
         startProgressUpdate()
     }
@@ -141,6 +148,82 @@ class ExoVideoPlayer(private val context: Context) : VideoPlayer, Player.Listene
         }
     }
 
+    override fun selectAudioTrack(trackId: String) {
+        exoPlayer?.let { player ->
+            val tracks = player.currentTracks
+            for (group in tracks.groups) {
+                if (group.type == C.TRACK_TYPE_AUDIO) {
+                    for (i in 0 until group.length) {
+                        val format = group.getTrackFormat(i)
+                        if ((format.id ?: i.toString()) == trackId) {
+                            player.trackSelectionParameters = player.trackSelectionParameters
+                                .buildUpon()
+                                .setOverrideForType(
+                                    TrackSelectionOverride(group.mediaTrackGroup, i)
+                                )
+                                .build()
+                            return
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    override fun selectSubtitleTrack(trackId: String?) {
+        exoPlayer?.let { player ->
+            if (trackId == null) {
+                player.trackSelectionParameters = player.trackSelectionParameters
+                    .buildUpon()
+                    .setDisabledTrackTypes(setOf(C.TRACK_TYPE_TEXT))
+                    .build()
+            } else {
+                val tracks = player.currentTracks
+                for (group in tracks.groups) {
+                    if (group.type == C.TRACK_TYPE_TEXT) {
+                        for (i in 0 until group.length) {
+                            val format = group.getTrackFormat(i)
+                            if ((format.id ?: i.toString()) == trackId) {
+                                player.trackSelectionParameters = player.trackSelectionParameters
+                                    .buildUpon()
+                                    .setDisabledTrackTypes(emptySet())
+                                    .setOverrideForType(
+                                        TrackSelectionOverride(group.mediaTrackGroup, i)
+                                    )
+                                    .build()
+                                return
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    override fun addExternalSubtitle(uri: android.net.Uri, mimeType: String, language: String?, label: String?) {
+        exoPlayer?.let { player ->
+            val currentItem = player.currentMediaItem ?: return
+            val subtitleConfig = MediaItem.SubtitleConfiguration.Builder(uri)
+                .setMimeType(mimeType)
+                .setLanguage(language)
+                .setLabel(label)
+                .setSelectionFlags(C.SELECTION_FLAG_DEFAULT)
+                .build()
+
+            val newItem = currentItem.buildUpon()
+                .setSubtitleConfigurations(currentItem.localConfiguration?.subtitleConfigurations.orEmpty() + subtitleConfig)
+                .build()
+
+            val currentPosition = player.currentPosition
+            val playWhenReady = player.playWhenReady
+            
+            player.setMediaItem(newItem, false)
+            player.prepare()
+            player.seekTo(currentPosition)
+            player.playWhenReady = playWhenReady
+        }
+    }
+
     override fun release() {
         scope.cancel()
         progressJob?.cancel()
@@ -151,6 +234,49 @@ class ExoVideoPlayer(private val context: Context) : VideoPlayer, Player.Listene
 
     override fun onIsPlayingChanged(isPlaying: Boolean) {
         _playerState.update { it.copy(isPlaying = isPlaying) }
+    }
+
+    override fun onTracksChanged(tracks: Tracks) {
+        val audioTracks = mutableListOf<VideoTrack>()
+        val subtitleTracks = mutableListOf<VideoTrack>()
+
+        for (group in tracks.groups) {
+            when (group.type) {
+                C.TRACK_TYPE_AUDIO -> {
+                    for (i in 0 until group.length) {
+                        val format = group.getTrackFormat(i)
+                        audioTracks.add(
+                            VideoTrack(
+                                id = format.id ?: i.toString(),
+                                name = format.label ?: format.language ?: "Audio ${audioTracks.size + 1}",
+                                language = format.language,
+                                isSelected = group.isTrackSelected(i)
+                            )
+                        )
+                    }
+                }
+                C.TRACK_TYPE_TEXT -> {
+                    for (i in 0 until group.length) {
+                        val format = group.getTrackFormat(i)
+                        subtitleTracks.add(
+                            VideoTrack(
+                                id = format.id ?: i.toString(),
+                                name = format.label ?: format.language ?: "Subtitle ${subtitleTracks.size + 1}",
+                                language = format.language,
+                                isSelected = group.isTrackSelected(i)
+                            )
+                        )
+                    }
+                }
+            }
+        }
+
+        _playerState.update {
+            it.copy(
+                audioTracks = audioTracks,
+                subtitleTracks = subtitleTracks
+            )
+        }
     }
 
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
@@ -182,6 +308,7 @@ class ExoVideoPlayer(private val context: Context) : VideoPlayer, Player.Listene
                 val nextIndex = (_playerState.value.currentIndex + 1) % playlist.size
                 if (nextIndex > 0) playAtIndex(nextIndex)
             }
+            else -> {}
         }
     }
 

@@ -30,8 +30,6 @@ class MainActivity : AppCompatActivity() {
         setupRecyclerView()
         setupFab()
         observeViewModel()
-
-        viewModel.loadSampleData()
     }
 
     private fun setupWindowInsets() {

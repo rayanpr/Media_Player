@@ -14,6 +14,13 @@ data class Video(
     val dateAdded: Long = 0
 )
 
+data class VideoTrack(
+    val id: String,
+    val name: String,
+    val language: String? = null,
+    val isSelected: Boolean = false
+)
+
 data class VideoPlayerState(
     val currentVideo: Video? = null,
     val isPlaying: Boolean = false,
@@ -21,5 +28,7 @@ data class VideoPlayerState(
     val duration: Long = 0L,
     val error: String? = null,
     val playlist: List<Video> = emptyList(),
-    val currentIndex: Int = 0
+    val currentIndex: Int = 0,
+    val audioTracks: List<VideoTrack> = emptyList(),
+    val subtitleTracks: List<VideoTrack> = emptyList()
 )

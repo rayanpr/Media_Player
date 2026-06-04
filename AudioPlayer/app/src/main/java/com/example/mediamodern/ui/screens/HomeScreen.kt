@@ -1,38 +1,34 @@
 package com.example.mediamodern.ui.screens
 
 import android.net.Uri
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.*
 import androidx.compose.animation.core.*
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -40,15 +36,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.example.mediamodern.data.model.Track
 import com.example.mediamodern.ui.components.AddToPlaylistDialog
-import com.example.mediamodern.ui.theme.ModernGradientEnd
-import com.example.mediamodern.ui.theme.ModernGradientStart
+import com.example.mediamodern.ui.components.CreatePlaylistDialog
+import com.example.mediamodern.ui.theme.*
 import com.example.mediamodern.viewmodel.MediaPlayerViewModel
-
-private fun Long.formatDuration(): String {
-    val minutes = (this / 1000) / 60
-    val seconds = (this / 1000) % 60
-    return String.format("%d:%02d", minutes, seconds)
-}
+import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -58,220 +49,310 @@ fun HomeScreen(
     modifier: Modifier = Modifier
 ) {
     val allTracks by viewModel.allTracks.collectAsStateWithLifecycle()
+    val filteredTracks by viewModel.filteredTracks.collectAsStateWithLifecycle()
+    val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
+    val sortOrder by viewModel.sortOrder.collectAsStateWithLifecycle()
     val playerState by viewModel.playerState.collectAsStateWithLifecycle()
     val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
     val playlists by viewModel.playlists.collectAsStateWithLifecycle()
 
     var showAddToPlaylistDialog by remember { mutableStateOf(false) }
+    var showCreatePlaylistDialog by remember { mutableStateOf(false) }
     var selectedTrack by remember { mutableStateOf<Track?>(null) }
-    var isRefreshing by remember { mutableStateOf(false) }
-    var searchQuery by remember { mutableStateOf("") }
     var isSearchActive by remember { mutableStateOf(false) }
+    var showSortMenu by remember { mutableStateOf(false) }
 
-    val filteredTracks = remember(allTracks, searchQuery) {
-        if (searchQuery.isEmpty()) allTracks
-        else allTracks.filter {
-            it.title.contains(searchQuery, ignoreCase = true) ||
-            it.artist.contains(searchQuery, ignoreCase = true)
-        }
-    }
+    val scrollState = rememberTopAppBarState()
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(scrollState)
 
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-
-    Scaffold(
-        modifier = modifier.fillMaxSize(),
-        topBar = {
-            Column {
+    Box(modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        Scaffold(
+            topBar = {
                 LargeTopAppBar(
                     title = {
-                        if (isSearchActive) {
-                            TextField(
-                                value = searchQuery,
-                                onValueChange = { searchQuery = it },
-                                placeholder = { Text("Rechercher un titre...") },
-                                modifier = Modifier.fillMaxWidth().padding(end = 16.dp),
-                                singleLine = true,
-                                colors = TextFieldDefaults.colors(
-                                    focusedContainerColor = Color.Transparent,
-                                    unfocusedContainerColor = Color.Transparent,
-                                    disabledContainerColor = Color.Transparent,
-                                    focusedIndicatorColor = Color.Transparent,
-                                    unfocusedIndicatorColor = Color.Transparent,
-                                ),
-                                textStyle = MaterialTheme.typography.headlineSmall.copy(
-                                    fontWeight = FontWeight.Bold
-                                ),
-                                trailingIcon = {
-                                    IconButton(onClick = {
-                                        searchQuery = ""
-                                        isSearchActive = false
-                                    }) {
-                                        Icon(Icons.Rounded.Close, contentDescription = "Fermer")
-                                    }
-                                }
+                        Column {
+                            Text(
+                                "Ma Musique",
+                                style = MaterialTheme.typography.headlineLarge.copy(
+                                    fontWeight = FontWeight.ExtraBold,
+                                    letterSpacing = (-1.5).sp
+                                )
                             )
-                        } else {
-                            Column {
-                                Text(
-                                    text = "Ma Musique",
-                                    style = MaterialTheme.typography.headlineLarge.copy(
-                                        fontWeight = FontWeight.ExtraBold,
-                                        letterSpacing = (-1).sp
-                                    )
-                                )
-                                Text(
-                                    text = "${allTracks.size} morceaux disponibles",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                            }
+                            Text(
+                                if (searchQuery.isEmpty()) "${allTracks.size} morceaux trouvés" else "${filteredTracks.size} résultats",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary
+                            )
                         }
                     },
                     actions = {
-                        if (!isSearchActive) {
-                            IconButton(onClick = { isSearchActive = true }) {
-                                Icon(Icons.Rounded.Search, contentDescription = "Rechercher")
-                            }
-                            Surface(
-                                modifier = Modifier.padding(end = 8.dp),
-                                shape = CircleShape,
-                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                        IconButton(
+                            onClick = { isSearchActive = true },
+                            modifier = Modifier.background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f), CircleShape)
+                        ) {
+                            Icon(Icons.Rounded.Search, null)
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        Box {
+                            IconButton(
+                                onClick = { showSortMenu = true },
+                                modifier = Modifier.background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f), CircleShape)
                             ) {
-                                IconButton(onClick = { viewModel.refreshTracks() }) {
-                                    Icon(
-                                        Icons.Rounded.Refresh,
-                                        contentDescription = "Actualiser",
-                                        tint = MaterialTheme.colorScheme.onSurface
+                                Icon(Icons.Rounded.Sort, null)
+                            }
+                            DropdownMenu(
+                                expanded = showSortMenu,
+                                onDismissRequest = { showSortMenu = false }
+                            ) {
+                                MediaPlayerViewModel.SortOrder.values().forEach { order ->
+                                    DropdownMenuItem(
+                                        text = { Text(order.name.replace("_", " ").lowercase().capitalize()) },
+                                        onClick = {
+                                            viewModel.setSortOrder(order)
+                                            showSortMenu = false
+                                        },
+                                        leadingIcon = {
+                                            if (sortOrder == order) Icon(Icons.Rounded.Check, null, tint = ModernPrimary)
+                                        }
                                     )
                                 }
                             }
                         }
                     },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.background,
+                    colors = TopAppBarDefaults.largeTopAppBarColors(
+                        containerColor = Color.Transparent,
                         scrolledContainerColor = MaterialTheme.colorScheme.background.copy(alpha = 0.9f)
                     ),
                     scrollBehavior = scrollBehavior
                 )
-            }
-        }
-    ) { paddingValues ->
-        PullToRefreshBox(
-            isRefreshing = isRefreshing,
-            onRefresh = {
-                isRefreshing = true
-                viewModel.refreshTracks()
-                isRefreshing = false
             },
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-        ) {
-            when {
-                isLoading && allTracks.isEmpty() -> {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(
-                            color = MaterialTheme.colorScheme.primary,
-                            strokeWidth = 3.dp
-                        )
-                    }
-                }
-                filteredTracks.isEmpty() && searchQuery.isNotEmpty() -> {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text("Aucun résultat pour \"$searchQuery\"", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-                allTracks.isEmpty() -> {
-                    EmptyState()
-                }
-                else -> {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
-                    ) {
-                        items(
-                            items = filteredTracks,
-                            key = { "${it.id}_${it.audioUri}" }
-                        ) { track ->
-                            TrackItemModern(
-                                track = track,
-                                isPlaying = playerState.currentTrack?.audioUri == track.audioUri,
-                                onClick = {
-                                    if (track.audioUri != Uri.EMPTY && track.duration > 0) {
-                                        viewModel.onTrackSelected(track)
-                                        onOpenFullPlayer()
-                                    }
-                                },
-                                onMoreClick = {
-                                    selectedTrack = track
-                                    showAddToPlaylistDialog = true
-                                }
+            containerColor = Color.Transparent
+        ) { paddingValues ->
+            PullToRefreshBox(
+                isRefreshing = isLoading,
+                onRefresh = { viewModel.refreshTracks() },
+                modifier = Modifier.fillMaxSize().padding(paddingValues)
+            ) {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    if (playerState.currentTrack != null && searchQuery.isEmpty()) {
+                        item {
+                            NowPlayingHeroCard(
+                                track = playerState.currentTrack!!,
+                                isPlaying = playerState.isPlaying,
+                                onPlayPause = { viewModel.onPlayPause() },
+                                onClick = onOpenFullPlayer
                             )
                         }
+                    }
+
+                    item {
+                        Text(
+                            if (searchQuery.isEmpty()) "Tous les morceaux" else "Résultats de recherche",
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                            modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)
+                        )
+                    }
+
+                    if (filteredTracks.isEmpty() && !isLoading) {
                         item {
-                            Spacer(modifier = Modifier.height(100.dp))
+                            Box(modifier = Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Icon(Icons.Rounded.MusicOff, null, modifier = Modifier.size(64.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f))
+                                    Spacer(Modifier.height(16.dp))
+                                    Text("Aucun morceau trouvé", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
                         }
                     }
+
+                    itemsIndexed(filteredTracks, key = { _, track -> track.id }) { index, track ->
+                        TrackItemModern(
+                            track = track,
+                            index = index,
+                            isPlaying = playerState.currentTrack?.id == track.id,
+                            onClick = {
+                                viewModel.onTrackSelected(track)
+                                onOpenFullPlayer()
+                            },
+                            onMoreClick = {
+                                selectedTrack = track
+                                showAddToPlaylistDialog = true
+                            }
+                        )
+                    }
+                    item { Spacer(Modifier.height(120.dp)) }
                 }
             }
         }
 
-        if (showAddToPlaylistDialog && selectedTrack != null) {
-            AddToPlaylistDialog(
-                playlists = playlists,
-                onPlaylistSelected = { playlist ->
-                    viewModel.addToPlaylist(playlist.id, selectedTrack!!)
-                },
-                onDismiss = {
-                    showAddToPlaylistDialog = false
-                    selectedTrack = null
-                },
-                onCreatePlaylist = {
-                    showAddToPlaylistDialog = false
-                    selectedTrack = null
+        // Overlay Search
+        AnimatedVisibility(
+            visible = isSearchActive,
+            enter = fadeIn() + expandVertically(),
+            exit = fadeOut() + shrinkVertically()
+        ) {
+            SearchOverlay(
+                query = searchQuery,
+                onQueryChange = { viewModel.setSearchQuery(it) },
+                onClose = { 
+                    viewModel.setSearchQuery("")
+                    isSearchActive = false 
                 }
             )
+        }
+    }
+
+    // Dialogs...
+    if (showAddToPlaylistDialog) {
+        AddToPlaylistDialog(
+            playlists = playlists,
+            onPlaylistSelected = { viewModel.addToPlaylist(it.id, selectedTrack!!); showAddToPlaylistDialog = false },
+            onDismiss = { showAddToPlaylistDialog = false },
+            onCreatePlaylist = { showAddToPlaylistDialog = false; showCreatePlaylistDialog = true }
+        )
+    }
+
+    if (showCreatePlaylistDialog) {
+        CreatePlaylistDialog(
+            onConfirm = { name ->
+                selectedTrack?.let { viewModel.createPlaylistAndAddTrack(name, it) }
+                showCreatePlaylistDialog = false
+            },
+            onDismiss = { showCreatePlaylistDialog = false }
+        )
+    }
+}
+
+@Composable
+fun NowPlayingHeroCard(
+    track: Track,
+    isPlaying: Boolean,
+    onPlayPause: () -> Unit,
+    onClick: () -> Unit
+) {
+    Surface(
+        onClick = onClick,
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(100.dp)
+            .shadow(12.dp, RoundedCornerShape(24.dp), spotColor = ModernPrimary.copy(alpha = 0.4f)),
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f)
+    ) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            // Subtle Gradient Background
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.linearGradient(
+                            colors = listOf(ModernPrimary.copy(alpha = 0.1f), Color.Transparent)
+                        )
+                    )
+            )
+
+            Row(
+                modifier = Modifier.fillMaxSize().padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                // Album Art
+                Surface(
+                    modifier = Modifier.size(76.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant
+                ) {
+                    if (track.albumArtUri != null) {
+                        AsyncImage(
+                            model = track.albumArtUri,
+                            contentDescription = null,
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Crop
+                        )
+                    } else {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(Icons.Rounded.MusicNote, null, modifier = Modifier.size(32.dp), tint = ModernPrimary)
+                        }
+                    }
+                }
+
+                Spacer(Modifier.width(16.dp))
+
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        "EN COURS DE LECTURE",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = ModernPrimary,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                    Text(
+                        track.title,
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        track.artist,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+                IconButton(
+                    onClick = onPlayPause,
+                    modifier = Modifier
+                        .size(52.dp)
+                        .background(ModernPrimary, CircleShape)
+                        .shadow(8.dp, CircleShape)
+                ) {
+                    Icon(
+                        if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                        null,
+                        tint = Color.White,
+                        modifier = Modifier.size(28.dp)
+                    )
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun TrackItemModern(
+fun TrackItemModern(
     track: Track,
+    index: Int,
     isPlaying: Boolean,
     onClick: () -> Unit,
-    onMoreClick: () -> Unit,
-    modifier: Modifier = Modifier
+    onMoreClick: () -> Unit
 ) {
-    val animatedBgColor by animateColorAsState(
-        targetValue = if (isPlaying)
-            MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
-        else
-            MaterialTheme.colorScheme.surface,
-        label = "bgColor"
-    )
+    val animatedScale by animateFloatAsState(if (isPlaying) 1.02f else 1f, spring(stiffness = 500f))
 
-    Card(
-        modifier = modifier
+    Surface(
+        onClick = onClick,
+        modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = animatedBgColor),
-        border = if (isPlaying) androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)) else null,
-        elevation = CardDefaults.cardElevation(defaultElevation = if (isPlaying) 4.dp else 0.dp)
+            .scale(animatedScale),
+        shape = RoundedCornerShape(16.dp),
+        color = if (isPlaying) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.15f) else Color.Transparent
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(10.dp),
+            modifier = Modifier.padding(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                modifier = Modifier
-                    .size(60.dp)
-                    .clip(RoundedCornerShape(18.dp)),
-                contentAlignment = Alignment.Center
+            Text(
+                text = String.format("%02d", index + 1),
+                style = MaterialTheme.typography.labelSmall,
+                color = if (isPlaying) ModernPrimary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                modifier = Modifier.width(24.dp)
+            )
+
+            Surface(
+                modifier = Modifier.size(48.dp),
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
             ) {
                 if (track.albumArtUri != null) {
                     AsyncImage(
@@ -281,127 +362,69 @@ private fun TrackItemModern(
                         contentScale = ContentScale.Crop
                     )
                 } else {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(MaterialTheme.colorScheme.surfaceVariant),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            Icons.Rounded.MusicNote,
-                            contentDescription = null,
-                            modifier = Modifier.size(30.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
-                        )
-                    }
-                }
-
-                if (isPlaying) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            Icons.Rounded.GraphicEq,
-                            contentDescription = null,
-                            tint = Color.White,
-                            modifier = Modifier.size(26.dp)
-                        )
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(Icons.Rounded.MusicNote, null, modifier = Modifier.size(20.dp))
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.width(16.dp))
+            Spacer(Modifier.width(12.dp))
 
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = track.title,
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 16.sp
-                    ),
-                    color = if (isPlaying) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                    track.title,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                    color = if (isPlaying) ModernPrimary else MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = track.artist,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-
-            if (track.duration > 0) {
-                Text(
-                    text = track.duration.formatDuration(),
+                    track.artist,
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                    modifier = Modifier.padding(horizontal = 8.dp)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 
-            IconButton(
-                onClick = onMoreClick,
-                modifier = Modifier
-                    .size(36.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f))
-            ) {
-                Icon(
-                    Icons.Rounded.MoreVert,
-                    contentDescription = "Options",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(18.dp)
-                )
+            IconButton(onClick = onMoreClick) {
+                Icon(Icons.Rounded.MoreVert, null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f))
             }
         }
     }
 }
 
 @Composable
-private fun EmptyState() {
-    Box(
+fun SearchOverlay(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    onClose: () -> Unit
+) {
+    Surface(
         modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
+        color = MaterialTheme.colorScheme.background.copy(alpha = 0.98f)
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(
-                modifier = Modifier
-                    .size(120.dp)
-                    .clip(RoundedCornerShape(60.dp))
-                    .background(
-                        Brush.radialGradient(
-                            colors = listOf(
-                                MaterialTheme.colorScheme.primary.copy(alpha = 0.2f),
-                                MaterialTheme.colorScheme.surfaceVariant
-                            )
-                        )
-                    ),
-                contentAlignment = Alignment.Center
+        Column(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    Icons.Rounded.MusicNote,
-                    contentDescription = null,
-                    modifier = Modifier.size(60.dp),
-                    tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
+                IconButton(onClick = onClose) {
+                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, null)
+                }
+                TextField(
+                    value = query,
+                    onValueChange = onQueryChange,
+                    placeholder = { Text("Rechercher...") },
+                    modifier = Modifier.weight(1f),
+                    colors = TextFieldDefaults.colors(
+                        focusedContainerColor = Color.Transparent,
+                        unfocusedContainerColor = Color.Transparent,
+                        focusedIndicatorColor = Color.Transparent,
+                        unfocusedIndicatorColor = Color.Transparent
+                    ),
+                    singleLine = true
                 )
             }
-            Spacer(modifier = Modifier.height(24.dp))
-            Text(
-                text = "Aucun titre",
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = "Ajoutez de la musique sur votre appareil",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            // Results would go here...
         }
     }
 }

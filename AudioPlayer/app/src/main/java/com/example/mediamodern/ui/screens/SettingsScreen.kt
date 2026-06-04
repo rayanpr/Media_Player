@@ -3,60 +3,30 @@ package com.example.mediamodern.ui.screens
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.DarkMode
-import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.LightMode
-import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.Repeat
-import androidx.compose.material.icons.rounded.RepeatOne
-import androidx.compose.material.icons.rounded.Shuffle
-import androidx.compose.material.icons.rounded.SkipNext
-import androidx.compose.material.icons.rounded.SlowMotionVideo
-import androidx.compose.material.icons.rounded.VolumeUp
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.mediamodern.data.manager.RepeatMode
+import com.example.mediamodern.ui.theme.*
 
 @Composable
 fun SettingsScreen(
@@ -74,6 +44,9 @@ fun SettingsScreen(
     onShowAlbumArtChange: (Boolean) -> Unit,
     sleepTimerMinutes: Int,
     onSleepTimerChange: (Int) -> Unit,
+    onEqualizerClick: () -> Unit,
+    currentThemeStyle: String = "Elegant",
+    onThemeStyleChange: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var localVolume by remember(currentVolume) { mutableFloatStateOf(currentVolume) }
@@ -95,6 +68,16 @@ fun SettingsScreen(
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.padding(bottom = 32.dp, top = 24.dp)
         )
+
+        // Theme Section
+        SettingsSection(title = "Thème") {
+            ThemeSelector(
+                currentStyle = currentThemeStyle,
+                onStyleSelected = onThemeStyleChange
+            )
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
 
         // Appearance Section
         SettingsSection(title = "Apparence") {
@@ -119,7 +102,7 @@ fun SettingsScreen(
         // Playback Section
         SettingsSection(title = "Lecture") {
             SettingsSliderItem(
-                icon = Icons.Rounded.VolumeUp,
+                icon = Icons.AutoMirrored.Rounded.VolumeUp,
                 title = "Volume",
                 value = localVolume,
                 onValueChange = { value ->
@@ -144,6 +127,12 @@ fun SettingsScreen(
             SettingsRepeatItem(
                 repeatMode = repeatMode,
                 onRepeatModeChange = onRepeatModeChange
+            )
+            SettingsClickItem(
+                icon = Icons.Rounded.GraphicEq,
+                title = "Égaliseur",
+                subtitle = "Personnaliser le rendu sonore",
+                onClick = onEqualizerClick
             )
         }
 
@@ -200,11 +189,11 @@ fun SettingsSection(
                 .fillMaxWidth()
                 .shadow(
                     elevation = 2.dp,
-                    shape = RoundedCornerShape(24.dp),
-                    spotColor = Color.Black.copy(alpha = 0.05f)
+                    shape = ShapeCardXLarge,
+                    spotColor = GlassBlack
                 ),
             color = MaterialTheme.colorScheme.surface,
-            shape = RoundedCornerShape(24.dp)
+            shape = ShapeCardXLarge
         ) {
             Column(
                 modifier = Modifier.padding(8.dp)
@@ -226,7 +215,7 @@ fun SettingsToggleItem(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(ShapeCardLarge)
             .clickable { onCheckedChange(!checked) }
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -399,6 +388,56 @@ fun SettingsRepeatItem(
 }
 
 @Composable
+fun SettingsClickItem(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(ShapeCardLarge)
+            .clickable { onClick() }
+            .padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(44.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(24.dp)
+            )
+        }
+        Spacer(modifier = Modifier.width(16.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Icon(
+            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+        )
+    }
+}
+
+@Composable
 fun SleepTimerItem(
     selectedMinutes: Int,
     onMinutesSelected: (Int) -> Unit
@@ -453,7 +492,7 @@ fun SleepTimerItem(
                 val isSelected = selectedMinutes == minutes
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(ShapeButton)
                         .background(
                             if (isSelected) MaterialTheme.colorScheme.primary 
                             else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
@@ -472,6 +511,66 @@ fun SleepTimerItem(
             }
         }
     }
+}
+
+@Composable
+fun ThemeSelector(
+    currentStyle: String,
+    onStyleSelected: (String) -> Unit
+) {
+    Column {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            ThemeStyle.entries.forEach { style ->
+                val isSelected = style.name == currentStyle
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.width(72.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(56.dp)
+                            .clip(CircleShape)
+                            .border(
+                                width = if (isSelected) 3.dp else 0.dp,
+                                color = MaterialTheme.colorScheme.primary,
+                                shape = CircleShape
+                            )
+                            .background(getThemePrimaryColor(style))
+                            .clickable { onStyleSelected(style.name) },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (isSelected) {
+                            Icon(
+                                imageVector = Icons.Rounded.Check,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(28.dp)
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = style.displayName,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+            }
+        }
+    }
+}
+
+private fun getThemePrimaryColor(style: ThemeStyle): Color = when (style) {
+    ThemeStyle.Elegant -> ModernPrimary
+    ThemeStyle.Vibrant -> VibrantPrimary
+    ThemeStyle.Deep -> ModernPrimary
+    ThemeStyle.Forest -> ForestPrimary
+    ThemeStyle.Ocean -> OceanPrimary
+    ThemeStyle.Gold -> GoldPrimary
+    ThemeStyle.Marron -> MarronPrimary
 }
 
 @Composable

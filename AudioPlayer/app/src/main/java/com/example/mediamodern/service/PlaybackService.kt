@@ -11,8 +11,11 @@ import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import com.example.mediamodern.MainActivity
 import com.example.mediamodern.R
+import org.koin.android.ext.android.inject
 
 class PlaybackService : Service() {
+
+    private val audioPlayer: AudioPlayer by inject()
 
     override fun onCreate() {
         super.onCreate()
@@ -20,9 +23,30 @@ class PlaybackService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        when (intent?.action) {
+            AudioPlayerWidget.ACTION_PLAY_PAUSE -> {
+                if (audioPlayer.playerState.value.isPlaying) audioPlayer.pause()
+                else audioPlayer.resume()
+            }
+            AudioPlayerWidget.ACTION_NEXT -> audioPlayer.next()
+            AudioPlayerWidget.ACTION_PREV -> audioPlayer.previous()
+        }
+
+        updateWidget()
+        
         val notification = buildNotification()
         startForeground(NOTIFICATION_ID, notification)
         return START_STICKY
+    }
+
+    private fun updateWidget() {
+        val state = audioPlayer.playerState.value
+        AudioPlayerWidget.updateAllWidgets(
+            this,
+            state.currentTrack?.title,
+            state.currentTrack?.artist,
+            state.isPlaying
+        )
     }
 
     override fun onBind(intent: Intent?): IBinder? = null

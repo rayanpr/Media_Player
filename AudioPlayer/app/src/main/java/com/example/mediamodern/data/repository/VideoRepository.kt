@@ -5,6 +5,7 @@ import android.content.Context
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
+import android.provider.MediaStore.Video.Thumbnails
 import com.example.mediamodern.data.model.Video
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -62,9 +63,17 @@ class VideoRepository(private val context: Context) {
                             id
                         )
 
-                        // On Android 29+, use ContentResolver.loadThumbnail for better results
-                        // For now, keeping the URI approach but simplified
-                        val thumbnailUri = contentUri 
+                        val thumbnailUri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                            ContentUris.withAppendedId(
+                                Thumbnails.getContentUri(MediaStore.VOLUME_EXTERNAL),
+                                id
+                            )
+                        } else {
+                            ContentUris.withAppendedId(
+                                Thumbnails.EXTERNAL_CONTENT_URI,
+                                id
+                            )
+                        }
 
                         videoList.add(
                             Video(

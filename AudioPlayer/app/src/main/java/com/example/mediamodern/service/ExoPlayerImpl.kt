@@ -2,6 +2,7 @@ package com.example.mediamodern.service
 
 import android.content.Context
 import android.content.Intent
+import android.provider.MediaStore
 import android.util.Log
 import androidx.annotation.OptIn
 import androidx.media3.common.C
@@ -13,6 +14,8 @@ import androidx.media3.exoplayer.ExoPlayer
 import com.example.mediamodern.data.manager.RepeatMode
 import com.example.mediamodern.data.model.PlayerState
 import com.example.mediamodern.data.model.Track
+import com.example.mediamodern.util.LrcParser
+import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -37,15 +40,25 @@ class ExoPlayerImpl(private val context: Context) : AudioPlayer, Player.Listener
 
     private var playlist: List<Track> = emptyList()
     private var progressJob: Job? = null
-    private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
+    private var scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     private var currentVolume: Float = 1.0f
     private var shuffleEnabled: Boolean = false
     private var repeatMode: RepeatMode = RepeatMode.OFF
     private var sleepTimerJob: Job? = null
     private var serviceStarted: Boolean = false
+    private var equalizer: android.media.audiofx.Equalizer? = null
+    override var onTrackChanged: ((Track) -> Unit)? = null
 
     init {
         initializePlayer()
+    }
+
+    private fun ensurePlayer() {
+        if (exoPlayer == null) {
+            Log.w(TAG, "exoPlayer was null, reinitializing")
+            scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
+            initializePlayer()
+        }
     }
 
     private fun initializePlayer() {
@@ -64,13 +77,104 @@ class ExoPlayerImpl(private val context: Context) : AudioPlayer, Player.Listener
                 playWhenReady = true
                 volume = 1.0f
             }
+        
+        exoPlayer?.audioSessionId?.let { sessionId ->
+            if (sessionId != C.AUDIO_SESSION_ID_UNSET) {
+                try {
+                    equalizer = android.media.audiofx.Equalizer(0, sessionId).apply {
+                        enabled = true
+                    }
+                } catch (e: Exception) {
+                    Log.e(TAG, "Failed to initialize Equalizer", e)
+                }
+            }
+        }
+
         Log.d(TAG, "ExoPlayer initialized with playWhenReady=true, handleAudioFocus=true")
         startProgressUpdate()
     }
 
+    override fun setEqualizerPreset(preset: Int) {
+        try {
+            equalizer?.usePreset(preset.toShort())
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to set Equalizer preset", e)
+        }
+    }
+
+    override fun getEqualizerPresets(): List<String> {
+        val presets = mutableListOf<String>()
+        equalizer?.let { eq ->
+            for (i in 0 until eq.numberOfPresets) {
+                presets.add(eq.getPresetName(i.toShort()))
+            }
+        }
+        return presets
+    }
+
+    override fun setPlaybackSpeed(speed: Float) {
+        ensurePlayer()
+        exoPlayer?.setPlaybackSpeed(speed)
+    }
+
+    override fun getPlaybackSpeed(): Float {
+        return exoPlayer?.playbackParameters?.speed ?: 1.0f
+    }
+
+    override fun loadLyrics(track: Track): List<LrcParser.LrcLine> {
+        val uri = track.audioUri
+        var filePath: String? = null
+        try {
+            if (uri.scheme == "content") {
+                val projection = arrayOf(MediaStore.Audio.Media.DATA)
+                context.contentResolver.query(uri, projection, null, null, null)?.use { cursor ->
+                    if (cursor.moveToFirst()) {
+                        val columnIndex = cursor.getColumnIndex(MediaStore.Audio.Media.DATA)
+                        if (columnIndex >= 0) {
+                            filePath = cursor.getString(columnIndex)
+                        }
+                    }
+                }
+            } else if (uri.scheme == "file") {
+                filePath = uri.path
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to resolve audio file path", e)
+            return emptyList()
+        }
+        if (filePath == null) return emptyList()
+        val lrcPath = filePath.substringBeforeLast('.') + ".lrc"
+        val lrcFile = File(lrcPath)
+        if (!lrcFile.exists()) return emptyList()
+        return try {
+            val content = lrcFile.readText()
+            LrcParser.parse(content)
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to read LRC file", e)
+            emptyList()
+        }
+    }
+
+    override fun getLyricLineAt(position: Long, lyrics: List<LrcParser.LrcLine>): Int {
+        var low = 0
+        var high = lyrics.size - 1
+        var result = -1
+        while (low <= high) {
+            val mid = (low + high) / 2
+            if (lyrics[mid].timestampMs <= position) {
+                result = mid
+                low = mid + 1
+            } else {
+                high = mid - 1
+            }
+        }
+        return result
+    }
+
     override fun play(track: Track) {
         Log.d(TAG, "play called: ${track.title}, URI: ${track.audioUri}")
-        
+        ensurePlayer()
+
         if (track.audioUri == android.net.Uri.EMPTY || track.duration == 0L) {
             _playerState.update {
                 it.copy(error = "Fichier invalide")
@@ -93,6 +197,7 @@ class ExoPlayerImpl(private val context: Context) : AudioPlayer, Player.Listener
 
     override fun playAtIndex(index: Int) {
         Log.d(TAG, "playAtIndex called: index=$index, playlist size=${playlist.size}")
+        ensurePlayer()
         
         if (index !in playlist.indices) {
             Log.w(TAG, "Index out of bounds: $index")
@@ -121,6 +226,7 @@ class ExoPlayerImpl(private val context: Context) : AudioPlayer, Player.Listener
                 error = null
             )
         }
+        onTrackChanged?.invoke(track)
         startForegroundService()
     }
 
@@ -130,6 +236,7 @@ class ExoPlayerImpl(private val context: Context) : AudioPlayer, Player.Listener
     }
 
     override fun resume() {
+        ensurePlayer()
         val currentTrack = playerState.value.currentTrack
         val currentIndex = playerState.value.currentIndex
         
@@ -165,6 +272,7 @@ class ExoPlayerImpl(private val context: Context) : AudioPlayer, Player.Listener
     }
 
     override fun seekTo(position: Long) {
+        ensurePlayer()
         exoPlayer?.seekTo(position)
     }
 
@@ -190,6 +298,7 @@ class ExoPlayerImpl(private val context: Context) : AudioPlayer, Player.Listener
     }
 
     override fun setPlaylist(tracks: List<Track>) {
+        ensurePlayer()
         this.playlist = tracks
         if (tracks.isNotEmpty()) {
             val mediaItems = tracks.map { track ->
@@ -207,15 +316,18 @@ class ExoPlayerImpl(private val context: Context) : AudioPlayer, Player.Listener
     }
 
     override fun release() {
-        scope.cancel()
         progressJob?.cancel()
-        exoPlayer?.removeListener(this)
-        exoPlayer?.release()
-        exoPlayer = null
+        sleepTimerJob?.cancel()
+        exoPlayer?.stop()
+        exoPlayer?.clearMediaItems()
+        exoPlayer?.playWhenReady = false
+        _playerState.value = PlayerState()
+        stopForegroundService()
     }
 
     override fun onIsPlayingChanged(isPlaying: Boolean) {
         _playerState.update { it.copy(isPlaying = isPlaying) }
+        updateWidget()
     }
 
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
@@ -230,7 +342,18 @@ class ExoPlayerImpl(private val context: Context) : AudioPlayer, Player.Listener
                     currentPosition = 0L
                 )
             }
+            updateWidget()
         }
+    }
+
+    private fun updateWidget() {
+        val state = _playerState.value
+        AudioPlayerWidget.updateAllWidgets(
+            context,
+            state.currentTrack?.title,
+            state.currentTrack?.artist,
+            state.isPlaying
+        )
     }
 
     override fun onPlaybackStateChanged(state: Int) {

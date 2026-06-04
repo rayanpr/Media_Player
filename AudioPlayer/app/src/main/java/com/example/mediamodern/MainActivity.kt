@@ -1,12 +1,14 @@
 package com.example.mediamodern
 
 import android.Manifest
+import android.app.PictureInPictureParams
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.util.Rational
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -21,23 +23,29 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.mediamodern.data.manager.SettingsManager
+import com.example.mediamodern.data.manager.SettingsDataStore
+import com.example.mediamodern.data.repository.FolderRepository
 import com.example.mediamodern.ui.navigation.AppNavHost
 import com.example.mediamodern.ui.screens.PermissionScreen
 import com.example.mediamodern.ui.theme.AudioPlayerTheme
+import com.example.mediamodern.ui.theme.ThemeStyle
 import com.example.mediamodern.viewmodel.MediaPlayerViewModel
 import com.example.mediamodern.viewmodel.VideoViewModel
+import org.koin.android.ext.android.inject
+import org.koin.androidx.compose.koinViewModel
 
 class MainActivity : ComponentActivity() {
+
+    private val settingsDataStore: SettingsDataStore by inject()
+    private val folderRepository: FolderRepository by inject()
 
     private var permissionDeniedPermanently by mutableStateOf(false)
     private var audioGranted by mutableStateOf(false)
     private var videoGranted by mutableStateOf(false)
-    private lateinit var settingsManager: SettingsManager
-    private var isDarkMode by mutableStateOf(false)
+    private var isInPipMode by mutableStateOf(false)
 
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -47,9 +55,9 @@ class MainActivity : ComponentActivity() {
         } else {
             Manifest.permission.READ_EXTERNAL_STORAGE
         }
-        
+
         audioGranted = permissions[audioPermission] == true
-        
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             videoGranted = permissions[Manifest.permission.READ_MEDIA_VIDEO] == true
         } else {
@@ -58,7 +66,7 @@ class MainActivity : ComponentActivity() {
 
         if (!audioGranted) {
             val shouldShowRationale = shouldShowRequestPermissionRationale(
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) Manifest.permission.READ_MEDIA_AUDIO 
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) Manifest.permission.READ_MEDIA_AUDIO
                 else Manifest.permission.READ_EXTERNAL_STORAGE
             )
             if (!shouldShowRationale) {
@@ -72,15 +80,29 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
-        settingsManager = SettingsManager(this)
-        isDarkMode = settingsManager.getSettings().isDarkMode
-
         setContent {
             MainScreen(
                 onRequestPermission = { requestPermissions() },
                 onOpenSettings = { openAppSettings() }
             )
         }
+    }
+
+    fun enterPipMode() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val params = PictureInPictureParams.Builder()
+                .setAspectRatio(Rational(16, 9))
+                .build()
+            enterPictureInPictureMode(params)
+        }
+    }
+
+    override fun onPictureInPictureModeChanged(
+        isInPictureInPictureMode: Boolean,
+        newConfig: android.content.res.Configuration
+    ) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        isInPipMode = isInPictureInPictureMode
     }
 
     private fun requestPermissions() {
@@ -108,7 +130,9 @@ class MainActivity : ComponentActivity() {
         onOpenSettings: () -> Unit
     ) {
         var isFirstLaunch by remember { mutableStateOf(true) }
-        
+        var isDarkMode by remember { mutableStateOf(false) }
+        var themeStyleName by remember { mutableStateOf("Elegant") }
+
         val audioPermission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             Manifest.permission.READ_MEDIA_AUDIO
         } else {
@@ -123,40 +147,42 @@ class MainActivity : ComponentActivity() {
                 } else {
                     videoGranted = true
                 }
+                val settings = settingsDataStore.getSettingsSync()
+                isDarkMode = settings.isDarkMode
+                themeStyleName = settings.themeStyle
                 isFirstLaunch = false
             }
         }
 
+        val currentThemeStyle = remember(themeStyleName) {
+            try { ThemeStyle.valueOf(themeStyleName) } catch (_: Exception) { ThemeStyle.Elegant }
+        }
+
         val hasPermissions = audioGranted && videoGranted
 
-        val viewModel: MediaPlayerViewModel = viewModel(
-            factory = MediaPlayerViewModel.factory(application)
-        )
-        val videoViewModel: VideoViewModel = viewModel(
-            factory = VideoViewModel.factory(application)
-        )
+        val viewModel: MediaPlayerViewModel = koinViewModel()
+        val videoViewModel: VideoViewModel = koinViewModel()
 
         LaunchedEffect(hasPermissions) {
             viewModel.setPermissionGranted(hasPermissions)
             videoViewModel.setPermissionGranted(hasPermissions)
         }
 
-        LaunchedEffect(Unit) {
-            val settings = settingsManager.getSettings()
-            viewModel.setVolume(settings.volume)
-        }
-
-        AudioPlayerTheme(darkTheme = isDarkMode) {
+        AudioPlayerTheme(darkTheme = isDarkMode, style = currentThemeStyle, dynamicColor = currentThemeStyle == ThemeStyle.Elegant) {
             Surface(
                 modifier = Modifier.fillMaxSize(),
-                color = MaterialTheme.colorScheme.background
+                color = if (isInPipMode) Color.Black else MaterialTheme.colorScheme.background
             ) {
                 if (!isFirstLaunch && hasPermissions) {
                     AppNavHost(
                         viewModel = viewModel,
                         videoViewModel = videoViewModel,
-                        settingsManager = settingsManager,
-                        onThemeChange = { isDarkMode = it }
+                        settingsDataStore = settingsDataStore,
+                        folderRepository = folderRepository,
+                        onThemeChange = { isDarkMode = it },
+                        currentThemeStyle = themeStyleName,
+                        onThemeStyleChange = { style -> themeStyleName = style },
+                        isInPipMode = isInPipMode
                     )
                 } else if (!isFirstLaunch) {
                     PermissionScreen(

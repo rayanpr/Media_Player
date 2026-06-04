@@ -16,5 +16,8 @@ interface VideoPlayer {
     fun seekTo(position: Long)
     fun setVolume(volume: Float)
     fun setPlaylist(videos: List<Video>)
+    fun selectAudioTrack(trackId: String)
+    fun selectSubtitleTrack(trackId: String?)
+    fun addExternalSubtitle(uri: android.net.Uri, mimeType: String, language: String? = null, label: String? = null)
     fun release()
 }

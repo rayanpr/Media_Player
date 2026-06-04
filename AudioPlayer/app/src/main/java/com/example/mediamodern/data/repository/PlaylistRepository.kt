@@ -1,43 +1,67 @@
 package com.example.mediamodern.data.repository
 
-import android.content.Context
-import com.example.mediamodern.data.database.InMemoryPlaylistStorage
+import android.net.Uri
+import com.example.mediamodern.data.manager.PlaylistDataStore
+import com.example.mediamodern.data.manager.PlaylistEntry
 import com.example.mediamodern.data.model.Playlist
 import com.example.mediamodern.data.model.Track
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 
-class PlaylistRepository(context: Context) {
-    private val storage = InMemoryPlaylistStorage(context)
+class PlaylistRepository(
+    private val playlistDataStore: PlaylistDataStore,
+    private val mediaRepository: MediaRepository
+) {
 
     fun getAllPlaylists(): Flow<List<Playlist>> {
-        return storage.getAllPlaylists()
+        return playlistDataStore.allPlaylists.map { entries ->
+            entries.map { it.toPlaylist() }
+        }
     }
 
-    fun getPlaylistTracks(playlistId: Long, allTracks: List<Track>): Flow<List<Track>> {
-        val trackIds = storage.getPlaylistTrackIds(playlistId)
-        val tracks = allTracks.filter { trackIds.contains(it.id) }
-        return MutableStateFlow(tracks)
+    fun getPlaylistTracks(playlistId: Long): Flow<List<Track>> {
+        return combine(
+            playlistDataStore.getPlaylistTrackIds(playlistId),
+            mediaRepository.tracks
+        ) { trackIds, allTracks ->
+            trackIds.mapNotNull { id -> allTracks.find { it.id == id } }
+        }
     }
 
     suspend fun createPlaylist(name: String): Long {
-        return storage.createPlaylist(name)
+        return playlistDataStore.createPlaylist(name).id
     }
 
     suspend fun deletePlaylist(playlistId: Long) {
-        storage.deletePlaylist(playlistId)
+        playlistDataStore.deletePlaylist(playlistId)
     }
 
     suspend fun renamePlaylist(playlistId: Long, newName: String) {
-        storage.renamePlaylist(playlistId, newName)
+        playlistDataStore.renamePlaylist(playlistId, newName)
     }
 
     suspend fun addTrackToPlaylist(playlistId: Long, track: Track) {
-        storage.addTrackToPlaylist(playlistId, track.id)
+        playlistDataStore.addTrackToPlaylist(playlistId, track.id)
     }
 
     suspend fun removeTrackFromPlaylist(playlistId: Long, trackId: Long) {
-        storage.removeTrackFromPlaylist(playlistId, trackId)
+        playlistDataStore.removeTrackFromPlaylist(playlistId, trackId)
     }
+
+    suspend fun ensureFavoritesPlaylist() {
+        val entries = playlistDataStore.allPlaylists.first()
+        if (entries.none { it.isFavorites }) {
+            playlistDataStore.createPlaylist("Favorites", isFavorites = true)
+        }
+    }
+
+    private fun PlaylistEntry.toPlaylist() = Playlist(
+        id = id,
+        name = name,
+        trackCount = trackIds.size,
+        createdAt = createdAt,
+        isFavorites = isFavorites
+    )
 }

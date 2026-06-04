@@ -1,9 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@color/splash_background"/>
     <item>
-        <bitmap
-            android:gravity="center"
-            android:src="@drawable/splash_icon"/>
+        <shape android:shape="rectangle">
+            <gradient
+                android:startColor="#6366F1"
+                android:endColor="#4F46E5"
+                android:angle="135"/>
+        </shape>
     </item>
+    <item android:gravity="center">
+        <shape android:shape="oval"
+            android:width="56dp"
+            android:height="56dp">
+            <solid android:color="#33FFFFFF"/>
+        </shape>
+    </item>
+    <item
+        android:gravity="center"
+        android:drawable="@drawable/splash_icon"/>
 </layer-list>
