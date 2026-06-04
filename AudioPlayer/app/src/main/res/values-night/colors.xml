@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Brand (same across themes) -->
+    <color name="modern_primary">#FF6366F1</color>
+    <color name="modern_primary_dark">#FF4F46E5</color>
+    <color name="modern_secondary">#FF818CF8</color>
+    <color name="modern_accent">#FFC084FC</color>
+
+    <!-- Semantic surfaces — dark values auto-resolved -->
+    <color name="color_background">#FF0A0A0A</color>
+    <color name="color_surface">#FF121212</color>
+    <color name="color_surface_variant">#FF1E1E1E</color>
+    <color name="color_on_background">#FFF9FAFB</color>
+    <color name="color_on_surface">#FFF9FAFB</color>
+    <color name="color_on_surface_variant">#FF9CA3AF</color>
+
+    <!-- Dark theme (explicit) -->
+    <color name="dark_background">#FF000000</color>
+    <color name="dark_surface">#FF0A0A0A</color>
+    <color name="dark_surface_variant">#FF141414</color>
+    <color name="dark_on_background">#FFF9FAFB</color>
+    <color name="dark_on_surface">#FFF9FAFB</color>
+    <color name="dark_on_surface_variant">#FF9CA3AF</color>
+
+    <!-- Deep dark OLED -->
+    <color name="deep_background">#FF000000</color>
+    <color name="deep_surface">#FF0A0A0A</color>
+    <color name="deep_card">#FF141414</color>
+    <color name="deep_surface_variant">#FF1C1C1E</color>
+
+    <!-- Gradients & Tints (stronger tint in dark) -->
+    <color name="surface_tint">#1A6366F1</color>
+    <color name="surface_tint_strong">#336366F1</color>
+    <color name="surface_elevated">#336366F1</color>
+
+    <!-- Glassmorphism (darker in dark mode) -->
+    <color name="glass_white">#1AFFFFFF</color>
+    <color name="glass_white_strong">#4DFFFFFF</color>
+    <color name="glass_white_heavy">#80FFFFFF</color>
+    <color name="glass_black">#4D000000</color>
+    <color name="glass_black_strong">#80000000</color>
+    <color name="glass_black_heavy">#B3000000</color>
+
+    <!-- Elegant dark -->
+    <color name="elegant_background">#FF12110E</color>
+    <color name="elegant_surface">#FF1C1A16</color>
+    <color name="elegant_surface_variant">#FF26231E</color>
+
+    <!-- Vibrant dark -->
+    <color name="vibrant_primary">#FF7C3AED</color>
+    <color name="vibrant_secondary">#FFA78BFA</color>
+    <color name="vibrant_tertiary">#FFF472B6</color>
+</resources>
